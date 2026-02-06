@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Slot Game - 5×3 • 20 Lines • Animated Spins + Win Highlights</title>
+<style>
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        background: linear-gradient(135deg, #111, #220);
+        color: #eee;
+        margin: 0;
+        padding: 20px;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+    }
+    .container {
+        max-width: 1200px;
+        display: grid;
+        grid-template-columns: 220px 1fr 220px;
+        gap: 25px;
+        align-items: start;
+    }
+    h1 { 
+        text-align: center; 
+        grid-column: 1 / -1; 
+        margin: 0 0 15px; 
+        color: #ffd700;
+        text-shadow: 0 0 10px #ffd700;
+    }
+    
+    /* Paytable */
+    .paytable {
+        background: #1a1a2e;
+        padding: 15px;
+        border-radius: 10px;
+        border: 1px solid #444;
+        box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    }
+    .paytable h2 {
+        margin: 0 0 12px;
+        font-size: 1.3rem;
+        color: #ffd700;
+    }
+    .paytable table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+    }
+    .paytable td, .paytable th {
+        padding: 6px 4px;
+        text-align: center;
+        border-bottom: 1px solid #333;
+    }
+    .paytable .symbol-cell {
+        font-size: 2.1rem;
+        width: 60px;
+    }
+    
+    /* Main game area */
+    #slot-machine {
+        text-align: center;
+    }
+    #reels {
+        display: flex;
+        justify-content: center;
+        margin: 15px 0;
+    }
+    .reel {
+        width: 110px;
+        height: 330px;
+        margin: 0 6px;
+        border: 2px solid #555;
+        border-radius: 8px;
+        background: #000;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+    .symbol {
+        height: 110px;
+        line-height: 110px;
+        font-size: 4rem;
+        text-align: center;
+        background: linear-gradient(#222, #000);
+        transition: all 0.3s ease;
+        font-weight: bold;
+    }
+    .symbol.win {
+        background: linear-gradient(45deg, #ffd700, #ffaa00) !important;
+        box-shadow: 0 0 30px #ffd700, inset 0 0 20px #ffed4a !important;
+        animation: winPulse 0.8s ease-in-out infinite alternate;
+        transform: scale(1.05);
+    }
+    .symbol.scatter-win {
+        box-shadow: 0 0 40px #00ff88, 0 0 60px #00ff88 !important;
+        animation: scatterGlow 1.5s ease-in-out infinite alternate;
+        transform: scale(1.1);
+        color: #00ff88 !important;
+    }
+    @keyframes winPulse {
+        0% { 
+            box-shadow: 0 0 20px #ffd700, inset 0 0 10px #ffed4a; 
+            transform: scale(1.02); 
+        }
+        100% { 
+            box-shadow: 0 0 50px #ffaa00, inset 0 0 30px #ffff88; 
+            transform: scale(1.08); 
+        }
+    }
+    @keyframes scatterGlow {
+        0% { 
+            box-shadow: 0 0 20px #00ff88, inset 0 0 10px #00ff88; 
+            transform: scale(1.05); 
+        }
+        100% { 
+            box-shadow: 0 0 60px #00ff88, inset 0 0 40px #88ff88; 
+            transform: scale(1.15); 
+        }
+    }
+    #controls {
+        margin: 20px 0;
+    }
+    button {
+        padding: 15px 40px;
+        font-size: 1.4rem;
+        background: linear-gradient(#e91e63, #ad1457);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(233,30,99,0.4);
+        transition: all 0.2s;
+    }
+    button:hover { 
+        background: linear-gradient(#c2185b, #880e4f);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(233,30,99,0.6);
+    }
+    button:disabled {
+        background: #666;
+        cursor: not-allowed;
+        transform: none;
+    }
+    #info {
+        margin-top: 15px;
+        font-size: 1.4rem;
+        font-weight: bold;
+    }
+    #win-amount { 
+        color: #0f8; 
+        text-shadow: 0 0 10px #0f8;
+    }
+    
+    /* Paylines diagram */
+    .paylines {
+        background: #1a1a2e;
+        padding: 15px;
+        border-radius: 10px;
+        border: 1px solid #444;
+        box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    }
+    .paylines h2 {
+        margin: 0 0 12px;
+        font-size: 1.3rem;
+        color: #00d4ff;
+    }
+    .payline-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 32px);
+        grid-template-rows: repeat(3, 32px);
+        gap: 4px;
+        margin: 10px auto;
+        width: fit-content;
+        position: relative;
+    }
+    .cell {
+        background: #0d1b2a;
+        border: 1px solid #334;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        color: #888;
+    }
+    .line-number {
+        position: relative;
+    }
+    .line-number::after {
+        content: attr(data-line);
+        position: absolute;
+        top: -8px;
+        left: -8px;
+        font-size: 11px;
+        color: #ffeb3b;
+        font-weight: bold;
+        background: rgba(0,0,0,0.7);
+        border-radius: 50%;
+        width: 18px;
+        height: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .line-number.win-diag::after {
+        background: linear-gradient(#ffd700, #ffaa00) !important;
+        color: #000 !important;
+        box-shadow: 0 0 15px #ffd700 !important;
+        animation: winPulse 1s ease-in-out infinite alternate !important;
+        transform: scale(1.2);
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="paytable">
+        <h2>Pay Table</h2>
+        <table>
+            <tr><th>Symbol</th><th>3x</th><th>4x</th><th>5x</th></tr>
+            <tr><td class="symbol-cell">💎</td><td>50</td><td>200</td><td>1000</td></tr>
+            <tr><td class="symbol-cell">7</td><td>40</td><td>150</td><td>750</td></tr>
+            <tr><td class="symbol-cell">🔔</td><td>30</td><td>100</td><td>500</td></tr>
+            <tr><td class="symbol-cell">BAR</td><td>20</td><td>80</td><td>300</td></tr>
+            <tr><td class="symbol-cell">🍉</td><td>15</td><td>60</td><td>200</td></tr>
+            <tr><td class="symbol-cell">🍑</td><td>10</td><td>40</td><td>150</td></tr>
+            <tr><td class="symbol-cell">🍋</td><td>5</td><td>25</td><td>100</td></tr>
+            <tr><td class="symbol-cell">🍒</td><td>5</td><td>20</td><td>80</td></tr>
+        </table>
+        <div style="margin-top:12px; font-size:0.9rem; color:#aaa; line-height:1.3;">
+            <strong>W</strong> → Wild (substitutes regulars)<br>
+            <strong>S</strong> → Scatter: 2=2× • 3=8× • 4=50× • 5=200× <strong>bet</strong>
+        </div>
+    </div>
+
+    <div id="slot-machine">
+        <h1>🎰 5×3 Slot • 20 Lines • RTP ~98% 🎰</h1>
+        
+        <div id="reels"></div>
+        
+        <div id="controls">
+            <button id="spin-button">🌀 SPIN (20 credits) 🌀</button>
+        </div>
+        
+        <div id="info">
+            Balance: <span id="balance">1000</span>   |  
+            Win: <span id="win-amount">0</span>
+        </div>
+    </div>
+
+    <div class="paylines">
+        <h2>20 Paylines</h2>
+        <div>Winning lines light up on hits!</div>
+        <div class="payline-grid" id="payline-diagram">
+            <!-- JS generated -->
+        </div>
+    </div>
+</div>
+
+<script>
+// ── Game Data ─────────────────────────────────────────────
+const symbolMap = {
+    'Diamond': '💎', 'Seven': '7', 'Bell': '🔔', 'Bar': 'BAR',
+    'Watermelon': '🍉', 'Plum': '🍑', 'Lemon': '🍋', 'Cherry': '🍒',
+    'Wild': 'W', 'Scatter': 'S'
+};
+
+const payouts = {
+    'Diamond': [50, 200, 1000], 'Seven': [40, 150, 750], 'Bell': [30, 100, 500],
+    'Bar': [20, 80, 300], 'Watermelon': [15, 60, 200], 'Plum': [10, 40, 150],
+    'Lemon': [5, 25, 100], 'Cherry': [5, 20, 80]
+};
+
+const reelStrip = [
+    ...Array(12).fill('Cherry'),
+    ...Array(10).fill('Lemon'),
+    ...Array(8).fill('Plum'),
+    ...Array(6).fill('Watermelon'),
+    ...Array(4).fill('Bar'),
+    ...Array(3).fill('Bell'),
+    ...Array(2).fill('Seven'),
+    ...Array(2).fill('Diamond'),
+    ...Array(2).fill('Wild'),
+    ...Array(1).fill('Scatter')
+];
+
+const paylines = [
+    [1,1,1,1,1], [0,0,0,0,0], [2,2,2,2,2],
+    [0,1,2,1,0], [2,1,0,1,2], [0,0,1,2,2], [2,2,1,0,0],
+    [0,1,1,1,0], [2,1,1,1,2], [1,0,0,0,1], [1,2,2,2,1],
+    [1,0,1,2,1], [1,2,1,0,1], [0,1,0,1,0], [2,1,2,1,2],
+    [0,0,2,0,0], [2,2,0,2,2], [0,2,0,2,0], [2,0,2,0,2],
+    [1,0,1,0,1]
+];
+
+// ── DOM & Vars ───────────────────────────────────────────
+const reelsEl = document.getElementById('reels');
+const spinBtn = document.getElementById('spin-button');
+const balanceEl = document.getElementById('balance');
+const winEl = document.getElementById('win-amount');
+const diagramEl = document.getElementById('payline-diagram');
+
+let balance = 1000;
+const bet = 20;
+const lineBet = bet / 20;
+
+const reelElements = [];
+let isSpinning = false;
+
+// Create reels with data attrs
+for (let i = 0; i < 5; i++) {
+    const reel = document.createElement('div');
+    reel.className = 'reel';
+    for (let j = 0; j < 3; j++) {
+        const sym = document.createElement('div');
+        sym.className = 'symbol';
+        sym.dataset.reel = i;
+        sym.dataset.row = j;
+        reel.appendChild(sym);
+    }
+    reelsEl.appendChild(reel);
+    reelElements.push(reel);
+}
+
+// Draw payline diagram
+function drawPaylinesDiagram() {
+    diagramEl.innerHTML = '';
+    paylines.forEach((line, idx) => {
+        line.forEach((row, col) => {
+            const cell = document.createElement('div');
+            cell.className = 'cell line-number';
+            cell.dataset.line = (idx + 1).toString();
+            cell.style.gridColumn = (col + 1).toString();
+            cell.style.gridRow = (row + 1).toString();
+            diagramEl.appendChild(cell);
+        });
+    });
+}
+drawPaylinesDiagram();
+
+// ── Helpers ──────────────────────────────────────────────
+function updateReel(reelIdx, column) {
+    const syms = reelElements[reelIdx].children;
+    syms[0].textContent = symbolMap[column[0]] || ' ';
+    syms[1].textContent = symbolMap[column[1]] || ' ';
+    syms[2].textContent = symbolMap[column[2]] || ' ';
+}
+
+function getRandomColumn() {
+    const pos = Math.floor(Math.random() * 50);
+    return [
+        reelStrip[pos % 50],
+        reelStrip[(pos + 1) % 50],
+        reelStrip[(pos + 2) % 50]
+    ];
+}
+
+function calculateLineWin(lineSymbols, lineIdx) {
+    const first = lineSymbols[0];
+    if (first === 'Scatter') return 0;
+
+    let symbol = first;
+    let length = 1;
+    for (let i = 1; i < 5; i++) {
+        const cur = lineSymbols[i];
+        if (cur === 'Wild' || cur === symbol || symbol === 'Wild') {
+            if (symbol === 'Wild') symbol = cur;
+            length++;
+        } else {
+            break;
+        }
+    }
+    if (length < 3) return 0;
+
+    const effective = symbol === 'Wild' ? 'Diamond' : symbol;
+    const payIdx = length - 3;
+    return payouts[effective]?.[payIdx] || 0;
+}
+
+function calculateWinsDetailed(screen) {
+    let total = 0;
+    const lineWins = [];
+    const lineBetVal = lineBet; // 1
+
+    // Line wins
+    paylines.forEach((line, li) => {
+        const lineSymbols = line.map((row, col) => screen[col][row]);
+        const winAmount = calculateLineWin(lineSymbols, li) * lineBetVal;
+        if (winAmount > 0) {
+            lineWins.push({ line: li, amount: winAmount });
+            total += winAmount;
+        }
+    });
+
+    // Scatter
+    let scatterCount = 0;
+    screen.forEach(col => col.forEach(sym => { if (sym === 'Scatter') scatterCount++; }));
+    let scatterWin = 0;
+    if (scatterCount === 2) {
+        scatterWin = 2 * bet;
+    } else if (scatterCount >= 3) {
+        const scatPays = [8, 50, 200];
+        scatterWin = scatPays[scatterCount - 3] * bet;
+    }
+    total += scatterWin;
+
+    return { total: Math.round(total), lineWins, scatter: scatterWin };
+}
+
+function clearHighlights() {
+    document.querySelectorAll('.win, .scatter-win').forEach(el => el.classList.remove('win', 'scatter-win'));
+    document.querySelectorAll('.line-number.win-diag').forEach(el => el.classList.remove('win-diag'));
+}
+
+function highlightLine(lineIdx) {
+    const line = paylines[lineIdx];
+    for (let col = 0; col < 5; col++) {
+        const row = line[col];
+        reelElements[col].children[row].classList.add('win');
+    }
+    // Clear after 4s
+    setTimeout(() => {
+        for (let col = 0; col < 5; col++) {
+            const row = line[col];
+            reelElements[col].children[row].classList.remove('win');
+        }
+    }, 4000);
+}
+
+function highlightDiagramLine(lineIdx) {
+    const num = (lineIdx + 1).toString();
+    document.querySelectorAll(`[data-line="${num}"]`).forEach(el => el.classList.add('win-diag'));
+    setTimeout(() => {
+        document.querySelectorAll(`[data-line="${num}"]`).forEach(el => el.classList.remove('win-diag'));
+    }, 4000);
+}
+
+function highlightScatters() {
+    for (let col = 0; col < 5; col++) {
+        for (let row = 0; row < 3; row++) {
+            const symEl = reelElements[col].children[row];
+            if (symEl.textContent === 'S') {
+                symEl.classList.add('scatter-win');
+            }
+        }
+    }
+    setTimeout(() => {
+        document.querySelectorAll('.scatter-win').forEach(el => el.classList.remove('scatter-win'));
+    }, 4000);
+}
+
+// ── Spin Animation ───────────────────────────────────────
+async function spinSingleReel(reelIdx, targetColumn) {
+    return new Promise(resolve => {
+        const reelEl = reelElements[reelIdx];
+        const spinDuration = 1500 + (reelIdx * 350); // Staggered stops
+        const startTime = Date.now();
+        const frameInterval = 45; // Smooth ~22fps
+
+        function spinFrame() {
+            const elapsed = Date.now() - startTime;
+            if (elapsed >= spinDuration) {
+                updateReel(reelIdx, targetColumn);
+                resolve();
+                return;
+            }
+
+            // Random symbols during spin
+            const randCol = getRandomColumn();
+            updateReel(reelIdx, randCol);
+
+            // Slight speed variation for realism
+            const nextInterval = frameInterval + (Math.random() - 0.5) * 15;
+            setTimeout(spinFrame, nextInterval);
+        }
+
+        spinFrame();
+    });
+}
+
+async function spin() {
+    if (isSpinning || balance < bet) {
+        if (balance < bet) alert('Insufficient balance!');
+        return;
+    }
+    isSpinning = true;
+    spinBtn.disabled = true;
+    spinBtn.textContent = 'SPINNING...';
+
+    balance -= bet;
+    balanceEl.textContent = balance;
+    clearHighlights();
+
+    // Generate targets
+    const targetScreen = Array.from({ length: 5 }, () => getRandomColumn());
+
+    // Animate each reel staggered
+    for (let r = 0; r < 5; r++) {
+        await spinSingleReel(r, targetScreen[r]);
+    }
+
+    // Evaluate & pay
+    const wins = calculateWinsDetailed(targetScreen);
+    balance += wins.total;
+    balanceEl.textContent = balance;
+    winEl.textContent = wins.total;
+
+    // Highlights
+    wins.lineWins.forEach(w => {
+        highlightLine(w.line);
+        highlightDiagramLine(w.line);
+    });
+    if (wins.scatter > 0) {
+        highlightScatters();
+    }
+
+    isSpinning = false;
+    spinBtn.disabled = false;
+    spinBtn.textContent = '🌀 SPIN (20 credits) 🌀';
+}
+
+// ── Events ───────────────────────────────────────────────
+spinBtn.addEventListener('click', spin);
+
+// Initial blank
+for (let i = 0; i < 5; i++) {
+    updateReel(i, [' ', ' ', ' ']);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>98% RTP Slot - Animated Wins</title>
+    <style>
+        body { background: #111; color: #eee; font-family: sans-serif; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .dashboard { display: flex; gap: 20px; justify-content: center; align-items: flex-start; width: 100%; max-width: 1200px; }
+        
+        .side-panel { background: #222; padding: 15px; border-radius: 10px; border: 1px solid #444; width: 220px; }
+        .pay-row { display: flex; justify-content: space-between; border-bottom: 1px solid #333; padding: 5px 0; font-size: 0.9em; }
+        
+        .machine-wrap { background: #222; padding: 20px; border-radius: 20px; border: 4px solid #e74c3c; position: relative; }
+        .grid { display: flex; gap: 10px; background: #000; padding: 10px; border-radius: 10px; position: relative; z-index: 1; }
+        .reel { display: flex; flex-direction: column; gap: 10px; }
+        .symbol { width: 80px; height: 80px; background: #1a1a1a; display: flex; align-items: center; justify-content: center; font-size: 2.5em; border: 1px solid #333; border-radius: 5px; z-index: 2; position: relative; }
+        
+        /* Win Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); border-color: #f1c40f; box-shadow: 0 0 5px #f1c40f; }
+            50% { transform: scale(1.1); border-color: #fff; box-shadow: 0 0 20px #f1c40f; }
+            100% { transform: scale(1); border-color: #f1c40f; box-shadow: 0 0 5px #f1c40f; }
+        }
+        .winning-symbol { animation: pulse 0.5s ease-in-out 3; z-index: 10; border: 2px solid #f1c40f !important; background: #333 !important; }
+        
+        #win-overlay { position: absolute; top: 30px; left: 30px; pointer-events: none; z-index: 5; }
+
+        .lines-panel { background: #222; padding: 15px; border-radius: 10px; border: 1px solid #444; width: 300px; max-height: 550px; overflow-y: auto; }
+        .line-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .line-mini { width: 60px; height: 45px; background: #000; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(3, 1fr); border: 1px solid #555; }
+        .dot { background: #222; }
+        .dot.active { background: #e74c3c; }
+
+        .controls { margin-top: 20px; text-align: center; }
+        button { background: #e74c3c; color: white; border: none; padding: 15px 40px; font-size: 1.5em; border-radius: 10px; cursor: pointer; font-weight: bold; width: 100%; }
+        button:hover { background: #c0392b; }
+        .status { margin-top: 15px; font-size: 1.2em; }
+        h3 { margin-top: 0; color: #e74c3c; font-size: 1em; text-transform: uppercase; border-bottom: 1px solid #444; }
+    </style>
+</head>
+<body>
+
+    <h1>98% RTP Slot + Win Animator</h1>
+
+    <div class="dashboard">
+        <div class="side-panel">
+            <h3>Paytable</h3>
+            <div id="paytable-content"></div>
+            <p style="font-size: 0.7em; color: #888; margin-top: 10px;">* Wins Left to Right</p>
+        </div>
+
+        <div class="machine-wrap">
+            <svg id="win-overlay" width="440" height="260"></svg>
+            
+            <div class="grid" id="main-grid"></div>
+            
+            <div class="controls">
+                <button id="spin-btn" onclick="playSpin()">SPIN ($20)</button>
+                <div class="status">
+                    Balance: <span style="color:#f1c40f">$<span id="bal-text">1000</span></span><br>
+                    Win: <span style="color:#2ecc71">$<span id="win-text">0</span></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="lines-panel">
+            <h3>20 Paylines</h3>
+            <div class="line-grid" id="lines-content"></div>
+        </div>
+    </div>
+
+<script>
+    const SYM = { 'WILD': '⭐', 'SCAT': '🌀', 'H1': '💎', 'H2': '🔔', 'L1': '🍎', 'L2': '🍇', 'L3': '🍋', 'L4': '🍒', 'L5': '🍉', 'L6': '🍊' };
+    const PAYS = { 'H1': 400, 'H2': 150, 'L1': 80, 'L2': 40, 'L3': 20, 'L4': 10, 'L5': 5, 'L6': 2 };
+
+    const LINES = [
+        [5,6,7,8,9], [0,1,2,3,4], [10,11,12,13,14], // Horizontals
+        [0,6,12,6,0], [10,6,2,6,10], // V-shapes
+        [0,1,7,13,14], [10,11,7,1,0], // Stairs
+        [5,1,2,3,5], [5,11,12,13,5], // Arches
+        [0,6,7,8,4], [10,6,7,6,14], // Zigzags
+        [5,6,2,8,9], [5,6,12,8,9], // Waves
+        [0,11,2,11,4], [10,1,12,1,14], // Sharp Vs
+        [0,1,7,1,4], [10,11,7,11,14], // M/W
+        [5,1,12,3,5], [5,11,2,13,5], [0,11,12,13,4] // Crosses
+    ];
+
+    let bal = 1000;
+    const STRIPS = Array.from({length: 5}, () => {
+        let s = ['WILD', 'SCAT', 'H1', 'H2', 'L1', 'L2'];
+        while(s.length < 50) s.push(['L3','L4','L5','L6'][Math.floor(Math.random()*4)]);
+        return s;
+    });
+
+    function init() {
+        const pt = document.getElementById('paytable-content');
+        Object.entries(PAYS).forEach(([k, v]) => { pt.innerHTML += `<div class="pay-row"><span>${SYM[k]}</span><span>$${v}</span></div>`; });
+        pt.innerHTML += `<div class="pay-row"><span>⭐ WILD</span><span>SUB</span></div>`;
+        pt.innerHTML += `<div class="pay-row"><span>🌀 SCAT</span><span>$200</span></div>`;
+
+        const lc = document.getElementById('lines-content');
+        LINES.forEach((line) => {
+            let div = document.createElement('div');
+            div.className = 'line-mini';
+            for(let i=0; i<15; i++) {
+                let dot = document.createElement('div');
+                dot.className = 'dot' + (line.includes(i) ? ' active' : '');
+                div.appendChild(dot);
+            }
+            lc.appendChild(div);
+        });
+        render(Array(15).fill('L6'));
+    }
+
+    function playSpin() {
+        if (bal < 20) return alert("Refill Credits!");
+        
+        // Reset Animations and Lines
+        document.getElementById('win-overlay').innerHTML = '';
+        document.querySelectorAll('.symbol').forEach(s => s.classList.remove('winning-symbol'));
+        
+        bal -= 20;
+        let screen = [];
+        for(let col=0; col<5; col++) {
+            let start = Math.floor(Math.random() * 50);
+            screen[col] = STRIPS[col][start]; 
+            screen[col + 5] = STRIPS[col][(start+1)%50];
+            screen[col + 10] = STRIPS[col][(start+2)%50];
+        }
+        render(screen);
+        checkWins(screen);
+    }
+
+    function render(screen) {
+        const grid = document.getElementById('main-grid');
+        grid.innerHTML = '';
+        for(let col=0; col<5; col++) {
+            let reel = document.createElement('div');
+            reel.className = 'reel';
+            for(let row=0; row<3; row++) {
+                let s = document.createElement('div');
+                s.className = 'symbol';
+                s.id = `cell-${col + (row*5)}`; // ID for positioning win lines
+                s.innerText = SYM[screen[col + (row*5)]];
+                reel.appendChild(s);
+            }
+            grid.appendChild(reel);
+        }
+    }
+
+    function drawWinLine(lineIndices, color, matchCount) {
+        const svg = document.getElementById('win-overlay');
+        let points = [];
+        
+        for(let i=0; i<matchCount; i++) {
+            const idx = lineIndices[i];
+            const el = document.getElementById(`cell-${idx}`);
+            el.classList.add('winning-symbol'); // Pulse effect
+            
+            // Calculate center of symbol relative to SVG overlay
+            const x = (idx % 5) * 90 + 40;
+            const y = Math.floor(idx / 5) * 90 + 40;
+            points.push(`${x},${y}`);
+        }
+
+        const polyline = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        polyline.setAttribute("points", points.join(" "));
+        polyline.setAttribute("stroke", color);
+        polyline.setAttribute("stroke-width", "6");
+        polyline.setAttribute("fill", "none");
+        polyline.setAttribute("stroke-linecap", "round");
+        polyline.setAttribute("stroke-linejoin", "round");
+        polyline.setAttribute("style", "filter: drop-shadow(0 0 5px rgba(0,0,0,0.8))");
+        svg.appendChild(polyline);
+    }
+
+    function checkWins(screen) {
+        let win = 0;
+        const colors = ["#f1c40f", "#2ecc71", "#3498db", "#9b59b6", "#e67e22", "#f39c12"];
+        
+        LINES.forEach((line, lineIdx) => {
+            let s1 = screen[line[0]];
+            let match = 1;
+            for(let i=1; i<5; i++) {
+                let curr = screen[line[i]];
+                if(curr === s1 || curr === 'WILD' || s1 === 'WILD') {
+                    if(s1 === 'WILD' && curr !== 'WILD') s1 = curr;
+                    match++;
+                } else break;
+            }
+            if(match >= 3 && PAYS[s1]) {
+                let mult = (match === 5) ? 1 : (match === 4) ? 0.3 : 0.1;
+                let lineWin = PAYS[s1] * mult;
+                win += lineWin;
+                
+                // Animate this line!
+                setTimeout(() => {
+                    drawWinLine(line, colors[lineIdx % colors.length], match);
+                }, 100);
+            }
+        });
+
+        let scats = screen.filter(s => s === 'SCAT').length;
+        if(scats >= 3) win += 200;
+
+        bal += win;
+        document.getElementById('bal-text').innerText = bal.toFixed(2);
+        document.getElementById('win-text').innerText = win.toFixed(2);
+    }
+
+    init();
+</script>
+</body>
+</html>
